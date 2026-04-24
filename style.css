@@ -1,0 +1,369 @@
+/* === RESET & ZÁKLAD === */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+    --bg: #0f172a;
+    --bg-light: #1e293b;
+    --primary: #38bdf8;
+    --primary-dark: #0ea5e9;
+    --success: #22c55e;
+    --danger: #ef4444;
+    --text: #f1f5f9;
+    --text-muted: #94a3b8;
+    --player1: #f59e0b;
+    --player2: #8b5cf6;
+}
+
+body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: linear-gradient(135deg, var(--bg) 0%, #020617 100%);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+    user-select: none;
+}
+
+#app {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px;
+    min-height: 100vh;
+}
+
+/* === INDIKÁTOR PŘIPOJENÍ === */
+#connection-status {
+    position: fixed;
+    top: 10px;
+    right: 10px;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    background: var(--bg-light);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    z-index: 100;
+}
+#status-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--success);
+}
+#connection-status.status-offline #status-dot { background: var(--danger); }
+#connection-status.status-offline { color: var(--danger); }
+#queue-info { color: var(--primary); font-weight: bold; }
+
+/* === OBRAZOVKY === */
+.screen {
+    display: none;
+    animation: fadeIn 0.4s ease;
+}
+.screen.active { display: block; }
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* === INTRO === */
+#screen-intro {
+    text-align: center;
+    padding: 40px 20px;
+}
+h1 {
+    font-size: 3rem;
+    margin-bottom: 10px;
+    background: linear-gradient(90deg, var(--player1), var(--primary), var(--player2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+.subtitle {
+    color: var(--text-muted);
+    font-size: 1.2rem;
+    margin-bottom: 30px;
+}
+.rules {
+    background: var(--bg-light);
+    padding: 25px;
+    border-radius: 12px;
+    max-width: 600px;
+    margin: 0 auto 30px;
+    text-align: left;
+}
+.rules h3 { margin-bottom: 15px; color: var(--primary); }
+.rules ul { list-style: none; }
+.rules li { padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+.rules li:last-child { border-bottom: none; }
+
+form#form-names {
+    max-width: 400px;
+    margin: 0 auto 15px;
+}
+form label {
+    display: block;
+    margin-bottom: 15px;
+    text-align: left;
+    color: var(--text-muted);
+}
+form input {
+    width: 100%;
+    padding: 12px;
+    margin-top: 5px;
+    border-radius: 8px;
+    border: 2px solid var(--bg-light);
+    background: var(--bg-light);
+    color: var(--text);
+    font-size: 1rem;
+}
+form input:focus {
+    outline: none;
+    border-color: var(--primary);
+}
+
+/* === TLAČÍTKA === */
+.btn-primary, .btn-secondary {
+    padding: 12px 28px;
+    border: none;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    margin: 8px 5px;
+}
+.btn-primary {
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color: white;
+}
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(56, 189, 248, 0.4);
+}
+.btn-secondary {
+    background: var(--bg-light);
+    color: var(--text);
+    border: 2px solid var(--primary);
+}
+.btn-secondary:hover { background: var(--primary); color: var(--bg); }
+
+/* === HERNÍ OBRAZOVKA === */
+.hud {
+    display: flex;
+    justify-content: space-between;
+    padding: 15px 25px;
+    background: var(--bg-light);
+    border-radius: 12px;
+    margin-bottom: 20px;
+    font-size: 1.3rem;
+}
+.hud-item { display: flex; flex-direction: column; }
+.hud-label {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+#packets { color: var(--success); font-weight: bold; }
+#timer { color: var(--primary); font-weight: bold; font-variant-numeric: tabular-nums; }
+
+/* Herní plocha - 2 půlky */
+.game-area {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 20px;
+    min-height: 400px;
+    align-items: center;
+}
+.player-side {
+    background: var(--bg-light);
+    border-radius: 16px;
+    padding: 30px;
+    text-align: center;
+    border: 3px solid transparent;
+    transition: all 0.2s;
+    min-height: 350px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+.player-left { border-color: var(--player1); }
+.player-right { border-color: var(--player2); }
+
+.player-label {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+}
+.player-left .player-label { color: var(--player1); }
+.player-right .player-label { color: var(--player2); }
+
+.letter {
+    font-size: 8rem;
+    font-weight: bold;
+    margin: 20px 0;
+    font-family: 'Courier New', monospace;
+    text-shadow: 0 0 20px currentColor;
+}
+.player-left .letter { color: var(--player1); }
+.player-right .letter { color: var(--player2); }
+
+.player-key-hint {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+/* Stav - stisknuto, čeká na druhého */
+.player-side.pressed {
+    background: rgba(34, 197, 94, 0.2);
+    transform: scale(0.98);
+}
+
+/* Úspěch a chyba */
+.player-side.success {
+    background: rgba(34, 197, 94, 0.3);
+    animation: successFlash 0.4s;
+}
+.player-side.error {
+    background: rgba(239, 68, 68, 0.3);
+    animation: errorShake 0.4s;
+}
+
+@keyframes successFlash {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+}
+@keyframes errorShake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-10px); }
+    75% { transform: translateX(10px); }
+}
+
+/* Prostřední linka - spojení */
+.link-line {
+    width: 80px;
+    height: 4px;
+    background: var(--bg-light);
+    border-radius: 2px;
+    position: relative;
+    overflow: hidden;
+}
+.link-pulse {
+    position: absolute;
+    top: 0;
+    left: -30%;
+    width: 30%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, var(--primary), transparent);
+    animation: pulse 1.5s infinite;
+}
+@keyframes pulse {
+    0% { left: -30%; }
+    100% { left: 100%; }
+}
+.link-line.success .link-pulse {
+    background: var(--success);
+    animation-duration: 0.5s;
+}
+.link-line.error .link-pulse { background: var(--danger); }
+
+/* Zpráva */
+.game-message {
+    text-align: center;
+    margin-top: 20px;
+    min-height: 40px;
+    font-size: 1.2rem;
+    font-weight: bold;
+}
+.game-message.success { color: var(--success); }
+.game-message.error { color: var(--danger); }
+
+/* === VÝSLEDEK === */
+#screen-result {
+    text-align: center;
+    padding: 40px 20px;
+}
+#screen-result h2 { margin-bottom: 30px; font-size: 2rem; }
+.result-time {
+    background: var(--bg-light);
+    padding: 40px;
+    border-radius: 16px;
+    max-width: 400px;
+    margin: 0 auto 20px;
+}
+#result-time-value {
+    font-size: 4rem;
+    font-weight: bold;
+    color: var(--primary);
+    font-variant-numeric: tabular-nums;
+    margin-top: 10px;
+}
+.sync-status {
+    margin: 20px auto;
+    padding: 12px;
+    border-radius: 8px;
+    max-width: 400px;
+}
+.sync-status.synced { background: rgba(34, 197, 94, 0.2); color: var(--success); }
+.sync-status.queued { background: rgba(245, 158, 11, 0.2); color: var(--player1); }
+
+/* === LEADERBOARD === */
+#screen-leaderboard {
+    padding: 20px;
+}
+#screen-leaderboard h2 {
+    text-align: center;
+    margin-bottom: 25px;
+    font-size: 2rem;
+}
+#leaderboard-content {
+    max-width: 600px;
+    margin: 0 auto 25px;
+    background: var(--bg-light);
+    border-radius: 12px;
+    overflow: hidden;
+}
+.lb-row {
+    display: grid;
+    grid-template-columns: 60px 1fr 120px;
+    padding: 12px 20px;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    align-items: center;
+}
+.lb-row.lb-header {
+    background: rgba(56, 189, 248, 0.1);
+    color: var(--primary);
+    font-weight: bold;
+    text-transform: uppercase;
+    font-size: 0.85rem;
+}
+.lb-row:last-child { border-bottom: none; }
+.lb-row .lb-rank { font-weight: bold; }
+.lb-row:nth-child(2) .lb-rank { color: gold; font-size: 1.3rem; }
+.lb-row:nth-child(3) .lb-rank { color: silver; font-size: 1.2rem; }
+.lb-row:nth-child(4) .lb-rank { color: #cd7f32; font-size: 1.1rem; }
+.lb-time { text-align: right; font-variant-numeric: tabular-nums; color: var(--primary); font-weight: bold; }
+.loading, .empty { padding: 40px; text-align: center; color: var(--text-muted); }
+
+#screen-leaderboard button { display: block; margin: 0 auto; }
+
+/* === RESPONZIVITA === */
+@media (max-width: 768px) {
+    h1 { font-size: 2rem; }
+    .letter { font-size: 5rem; }
+    .game-area {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+    .link-line {
+        grid-column: 1 / -1;
+        width: 100%;
+        order: 3;
+    }
+    .player-side { padding: 15px; min-height: 250px; }
+    .hud { font-size: 1rem; padding: 10px 15px; }
+    #result-time-value { font-size: 2.5rem; }
+}

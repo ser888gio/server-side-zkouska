@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0f172a">
+    <title>Synchro-Link | Komunikační výzva</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📡</text></svg>">
+</head>
+<body>
+    <div id="app">
+
+        <!-- Indikátor online/offline stavu -->
+        <div id="connection-status" class="status-online">
+            <span id="status-dot"></span>
+            <span id="status-text">Online</span>
+            <span id="queue-info"></span>
+        </div>
+
+        <!-- OBRAZOVKA 1: Úvodní formulář -->
+        <section id="screen-intro" class="screen active">
+            <h1>📡 Synchro-Link</h1>
+            <p class="subtitle">Téma: Komunikace</p>
+            <div class="rules">
+                <h3>Jak hrát?</h3>
+                <ul>
+                    <li>🧑‍🤝‍🧑 Hra pro <strong>2 hráče na jedné klávesnici</strong></li>
+                    <li>🔤 Zobrazí se 2 písmena - levé pro Hráče 1, pravé pro Hráče 2</li>
+                    <li>⏱️ Stiskněte svá písmena <strong>současně</strong> (tolerance 500 ms)</li>
+                    <li>📦 Odešlete společně 10 datových paketů co nejrychleji</li>
+                    <li>❌ Při chybě spojení spadne, ale pakety se neresetují</li>
+                </ul>
+            </div>
+            <form id="form-names" autocomplete="off">
+                <label>Jména hráčů (např. "Petr a Jana"):
+                    <input type="text" id="input-players" maxlength="30" required placeholder="Petr a Jana">
+                </label>
+                <button type="submit" class="btn-primary">Navázat spojení</button>
+            </form>
+            <button id="btn-show-leaderboard" class="btn-secondary">🏆 Zobrazit žebříček</button>
+        </section>
+
+        <!-- OBRAZOVKA 2: Samotná hra -->
+        <section id="screen-game" class="screen">
+            <div class="hud">
+                <div class="hud-item">
+                    <span class="hud-label">Pakety</span>
+                    <span id="packets">0 / 10</span>
+                </div>
+                <div class="hud-item">
+                    <span class="hud-label">Čas</span>
+                    <span id="timer">0.00 s</span>
+                </div>
+            </div>
+
+            <div class="game-area">
+                <!-- Hráč 1 - levá půlka -->
+                <div class="player-side player-left">
+                    <div class="player-label">Hráč 1</div>
+                    <div id="letter-1" class="letter">?</div>
+                    <div class="player-key-hint">Stiskni toto písmeno</div>
+                </div>
+
+                <!-- Prostřední linka - vizualizace spojení -->
+                <div class="link-line">
+                    <div id="link-pulse" class="link-pulse"></div>
+                </div>
+
+                <!-- Hráč 2 - pravá půlka -->
+                <div class="player-side player-right">
+                    <div class="player-label">Hráč 2</div>
+                    <div id="letter-2" class="letter">?</div>
+                    <div class="player-key-hint">Stiskni toto písmeno</div>
+                </div>
+            </div>
+
+            <div id="game-message" class="game-message"></div>
+        </section>
+
+        <!-- OBRAZOVKA 3: Výsledek -->
+        <section id="screen-result" class="screen">
+            <h2>🎉 Spojení dokončeno!</h2>
+            <div class="result-time">
+                <span class="hud-label">Váš výsledný čas</span>
+                <div id="result-time-value">0.00 s</div>
+            </div>
+            <div id="result-sync-status" class="sync-status"></div>
+            <button id="btn-play-again" class="btn-primary">Hrát znovu</button>
+            <button id="btn-to-leaderboard" class="btn-secondary">🏆 Žebříček</button>
+        </section>
+
+        <!-- OBRAZOVKA 4: Leaderboard -->
+        <section id="screen-leaderboard" class="screen">
+            <h2>🏆 TOP 10 - Synchro-Link</h2>
+            <div id="leaderboard-content">
+                <p class="loading">Načítám...</p>
+            </div>
+            <button id="btn-back-intro" class="btn-primary">Zpět</button>
+        </section>
+
+    </div>
+
+    <script src="game.js"></script>
+</body>
+</html>
