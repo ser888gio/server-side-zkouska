@@ -1,15 +1,11 @@
-/* === SYNCHRO-LINK - Herní logika + offline/online sync === */
-
 const GAME_ID = 'synchro-link-2026';
 const TOTAL_PACKETS = 10;
-const SYNC_TOLERANCE_MS = 500; // Okno pro synchronní stisk
+const SYNC_TOLERANCE_MS = 500;
 const QUEUE_KEY = 'syncQueue_' + GAME_ID;
 
-// Endpointy (relativní cesty fungují i pod /zs2526/[skupina]/)
 const API_SAVE = 'api_save.php';
 const API_LEADERBOARD = 'api_leaderboard.php';
 
-// === STAV HRY ===
 const state = {
     players: '',
     packets: 0,
@@ -17,12 +13,11 @@ const state = {
     timerInterval: null,
     letter1: '',
     letter2: '',
-    press1: null, // timestamp stisku hráče 1
-    press2: null, // timestamp stisku hráče 2
+    press1: null,
+    press2: null,
     gameActive: false
 };
 
-// === DOM ===
 const $ = (id) => document.getElementById(id);
 const screens = {
     intro: $('screen-intro'),
@@ -32,20 +27,18 @@ const screens = {
 };
 
 function showScreen(name) {
-    Object.values(screens).forEach(s => s.classList.remove('active'));
+    Object.values(screens).forEach((screen) => screen.classList.remove('active'));
     screens[name].classList.add('active');
 }
 
-// === REGISTRACE SERVICE WORKERU (PWA) ===
 if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
         navigator.serviceWorker.register('sw.js')
             .then(() => console.log('[PWA] Service Worker zaregistrován'))
-            .catch(err => console.warn('[PWA] Registrace SW selhala:', err));
+            .catch((err) => console.warn('[PWA] Registrace SW selhala:', err));
     });
 }
 
-// === INDIKÁTOR PŘIPOJENÍ ===
 function updateConnectionStatus() {
     const el = $('connection-status');
     const text = $('status-text');
@@ -67,11 +60,11 @@ function updateConnectionStatus() {
 
 window.addEventListener('online', () => {
     updateConnectionStatus();
-    syncQueue(); // Obnovení připojení -> pokusit se odeslat frontu
+    syncQueue();
 });
+
 window.addEventListener('offline', updateConnectionStatus);
 
-// === LOCALSTORAGE FRONTA ===
 function getQueue() {
     try {
         return JSON.parse(localStorage.getItem(QUEUE_KEY)) || [];
@@ -91,7 +84,6 @@ function addToQueue(entry) {
     setQueue(queue);
 }
 
-// Odeslat jednu položku na server
 async function sendScore(entry) {
     const response = await fetch(API_SAVE, {
         method: 'POST',
@@ -102,18 +94,28 @@ async function sendScore(entry) {
             timeMs: entry.timeMs
         })
     });
-    if (!response.ok) throw new Error('HTTP ' + response.status);
+
+    if (!response.ok) {
+        throw new Error('HTTP ' + response.status);
+    }
+
     const data = await response.json();
-    if (data.status !== 'success') throw new Error(data.message || 'Server error');
+    if (data.status !== 'success') {
+        throw new Error(data.message || 'Server error');
+    }
+
     return data;
 }
 
-// Synchronizace celé fronty
 async function syncQueue() {
-    if (!navigator.onLine) return;
+    if (!navigator.onLine) {
+        return;
+    }
 
     const queue = getQueue();
-    if (queue.length === 0) return;
+    if (queue.length === 0) {
+        return;
+    }
 
     const remaining = [];
     for (const entry of queue) {
@@ -122,13 +124,13 @@ async function syncQueue() {
             console.log('[SYNC] Úspěšně odesláno:', entry);
         } catch (err) {
             console.warn('[SYNC] Chyba při odesílání, ponechávám ve frontě:', err);
-            remaining.push(entry); // Při chybě ponecháme ve frontě
+            remaining.push(entry);
         }
     }
+
     setQueue(remaining);
 }
 
-// Uložit skóre - primárně do localStorage, pak pokus o odeslání
 async function saveScore(players, timeMs) {
     const entry = {
         players,
@@ -136,37 +138,42 @@ async function saveScore(players, timeMs) {
         timestamp: Date.now()
     };
 
-    // 1) Vždy nejdřív do localStorage (pojistka proti ztrátě)
     addToQueue(entry);
 
-    // 2) Pokud jsme online, pokus o okamžité odeslání
     if (navigator.onLine) {
         try {
             await sendScore(entry);
-            // 3) Úspěch -> odstranit z fronty
-            const queue = getQueue().filter(e => e.timestamp !== entry.timestamp);
+            const queue = getQueue().filter((item) => item.timestamp !== entry.timestamp);
             setQueue(queue);
             return { synced: true };
         } catch (err) {
-            console.warn('[SAVE] Odeslání selhalo, zůstává ve frontě:', err);
+            console.warn('[SAVE] Odesílání selhalo, zůstává ve frontě:', err);
             return { synced: false, reason: 'server-error' };
         }
     }
+
     return { synced: false, reason: 'offline' };
 }
-
-// === HERNÍ LOGIKA ===
 
 function randomLetter() {
     const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
     return chars[Math.floor(Math.random() * chars.length)];
 }
 
+function resetVisualState() {
+    document.querySelectorAll('.player-side').forEach((el) => {
+        el.classList.remove('pressed', 'success', 'error');
+    });
+    $('link-line')?.classList.remove('success', 'error');
+}
+
 function generateNewPair() {
-    // Zajistíme, aby obě písmena byla různá (jinak by jeden hráč zmáčkl oboje)
     let l1 = randomLetter();
     let l2 = randomLetter();
-    while (l2 === l1) l2 = randomLetter();
+
+    while (l2 === l1) {
+        l2 = randomLetter();
+    }
 
     state.letter1 = l1;
     state.letter2 = l2;
@@ -176,10 +183,7 @@ function generateNewPair() {
     $('letter-1').textContent = l1;
     $('letter-2').textContent = l2;
 
-    // Reset vizuálního stavu
-    document.querySelectorAll('.player-side').forEach(el => {
-        el.classList.remove('pressed', 'success', 'error');
-    });
+    resetVisualState();
 }
 
 function updatePackets() {
@@ -195,6 +199,7 @@ function showMessage(text, type) {
     const el = $('game-message');
     el.textContent = text;
     el.className = 'game-message ' + (type || '');
+
     setTimeout(() => {
         if (el.textContent === text) {
             el.textContent = '';
@@ -207,10 +212,12 @@ function handleSuccess() {
     state.packets++;
     updatePackets();
 
-    document.querySelectorAll('.player-side').forEach(el => {
+    document.querySelectorAll('.player-side').forEach((el) => {
         el.classList.remove('pressed');
         el.classList.add('success');
     });
+
+    $('link-line')?.classList.remove('error');
     $('link-line')?.classList.add('success');
     showMessage(`📦 Paket ${state.packets}/${TOTAL_PACKETS} odeslán!`, 'success');
 
@@ -222,17 +229,21 @@ function handleSuccess() {
 }
 
 function handleError(reason) {
-    document.querySelectorAll('.player-side').forEach(el => {
+    document.querySelectorAll('.player-side').forEach((el) => {
         el.classList.remove('pressed');
         el.classList.add('error');
     });
+
+    $('link-line')?.classList.remove('success');
+    $('link-line')?.classList.add('error');
     showMessage('❌ Spojení spadlo - ' + reason, 'error');
     setTimeout(generateNewPair, 700);
 }
 
-// Vyhodnocení po stisku - spustí se, jakmile oba hráči stisknou
 function evaluatePresses() {
-    if (state.press1 === null || state.press2 === null) return;
+    if (state.press1 === null || state.press2 === null) {
+        return;
+    }
 
     const diff = Math.abs(state.press1 - state.press2);
     if (diff <= SYNC_TOLERANCE_MS) {
@@ -242,19 +253,19 @@ function evaluatePresses() {
     }
 }
 
-// Zpracování stisku klávesy
 function handleKeyPress(e) {
-    if (!state.gameActive) return;
+    if (!state.gameActive) {
+        return;
+    }
 
     const key = e.key.toUpperCase();
     const now = Date.now();
 
-    // Hráč 1 - kontrola správnosti
     if (key === state.letter1 && state.press1 === null) {
         state.press1 = now;
         document.querySelector('.player-left').classList.add('pressed');
         evaluatePresses();
-        // Timeout pro případ, že druhý hráč nestiskne včas
+
         setTimeout(() => {
             if (state.press1 !== null && state.press2 === null) {
                 handleError('druhý hráč nestiskl včas');
@@ -263,11 +274,11 @@ function handleKeyPress(e) {
         return;
     }
 
-    // Hráč 2 - kontrola správnosti
     if (key === state.letter2 && state.press2 === null) {
         state.press2 = now;
         document.querySelector('.player-right').classList.add('pressed');
         evaluatePresses();
+
         setTimeout(() => {
             if (state.press2 !== null && state.press1 === null) {
                 handleError('první hráč nestiskl včas');
@@ -276,13 +287,11 @@ function handleKeyPress(e) {
         return;
     }
 
-    // Špatné písmeno - jakékoli písmeno A-Z, které není očekávané
     if (/^[A-Z]$/.test(key) && key !== state.letter1 && key !== state.letter2) {
         handleError('špatné písmeno: ' + key);
     }
 }
 
-// Start hry
 function startGame() {
     state.packets = 0;
     state.startTime = Date.now();
@@ -296,7 +305,6 @@ function startGame() {
     showScreen('game');
 }
 
-// Konec hry
 async function endGame() {
     state.gameActive = false;
     clearInterval(state.timerInterval);
@@ -318,13 +326,12 @@ async function endGame() {
         syncStatus.className = 'sync-status synced';
     } else {
         syncStatus.textContent = result.reason === 'offline'
-            ? '📴 Offline - výsledek odešleme po obnově připojení'
-            : '⏳ Server nedostupný - výsledek ve frontě';
+            ? '📴 Offline - výsledek odešleme po obnovení připojení'
+            : '⏳ Server nedostupný - výsledek zůstal ve frontě';
         syncStatus.className = 'sync-status queued';
     }
 }
 
-// === LEADERBOARD ===
 async function loadLeaderboard() {
     const container = $('leaderboard-content');
     container.innerHTML = '<p class="loading">Načítám...</p>';
@@ -336,9 +343,11 @@ async function loadLeaderboard() {
 
     try {
         const response = await fetch(API_LEADERBOARD + '?gameId=' + encodeURIComponent(GAME_ID));
-        if (!response.ok) throw new Error('HTTP ' + response.status);
-        const data = await response.json();
+        if (!response.ok) {
+            throw new Error('HTTP ' + response.status);
+        }
 
+        const data = await response.json();
         if (data.status !== 'success' || !Array.isArray(data.leaderboard)) {
             throw new Error('Neplatná odpověď serveru');
         }
@@ -364,11 +373,12 @@ function renderLeaderboard(rows) {
             <span class="lb-time">Čas</span>
         </div>
     `;
-    const body = rows.map((r, i) => `
+
+    const body = rows.map((row, index) => `
         <div class="lb-row">
-            <span class="lb-rank">${i + 1}.</span>
-            <span>${escapeHtml(r.players)}</span>
-            <span class="lb-time">${(r.time_ms / 1000).toFixed(2)} s</span>
+            <span class="lb-rank">${index + 1}.</span>
+            <span>${escapeHtml(row.players)}</span>
+            <span class="lb-time">${(row.time_ms / 1000).toFixed(2)} s</span>
         </div>
     `).join('');
 
@@ -381,12 +391,13 @@ function escapeHtml(str) {
     return div.innerHTML;
 }
 
-// === EVENT LISTENERS ===
-
 $('form-names').addEventListener('submit', (e) => {
     e.preventDefault();
     const val = $('input-players').value.trim();
-    if (val.length === 0) return;
+    if (val.length === 0) {
+        return;
+    }
+
     state.players = val;
     startGame();
 });
@@ -410,7 +421,7 @@ $('btn-to-leaderboard').addEventListener('click', () => {
 
 document.addEventListener('keydown', handleKeyPress);
 
-// === INICIALIZACE ===
 updateConnectionStatus();
-// Pokud je fronta neprázdná a jsme online, hned se pokusíme zesynchronizovat
-if (navigator.onLine) syncQueue();
+if (navigator.onLine) {
+    syncQueue();
+}
