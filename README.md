@@ -19,5 +19,5 @@ Moderace (api_save.php:64-82) - délka 30 znaků (mb-safe) + filtr 10 slov
 
 Spusť init.sql v Admineru
 Ověř, že kitlab_db.php definuje buď $pdo, nebo konstanty DB_HOST, DB_USER, DB_PASS, DB_NAME - PHP soubory umí oboje
-Doplň číslo skupiny do URL (/zs2526/XXX/)
+Doplň číslo skupiny do URL (/zs2526/04/)
 PWA vyžaduje HTTPS - na ete89e.pef.czu.cz by to mělo jet nativně

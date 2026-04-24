@@ -28,7 +28,8 @@ if ($gameId === '') {
 }
 
 // Whitelist pro hru
-if ($gameId !== 'synchro-link-2026') {
+$allowedGameIds = ['synchro-link-2026', 'synchro-link-2026-reversed'];
+if (!in_array($gameId, $allowedGameIds, true)) {
     http_response_code(400);
     respond('error', 'Neznámý gameId.');
 }

@@ -1,13 +1,41 @@
-const GAME_ID = 'synchro-link-2026';
+const GAME_IDS = {
+    normal: 'synchro-link-2026',
+    reversed: 'synchro-link-2026-reversed'
+};
+
+const GAME_MODES = {
+    normal: {
+        key: 'normal',
+        label: 'Classic',
+        introDescription: 'Classic mód: levý hráč mačká levé písmeno a pravý hráč pravé.',
+        banner: 'Classic mód: každý hráč mačká své vlastní písmeno.',
+        resultLabel: 'Classic mód',
+        leaderboardLabel: 'Classic mód',
+        leftHint: 'Stiskni toto písmeno',
+        rightHint: 'Stiskni toto písmeno'
+    },
+    reversed: {
+        key: 'reversed',
+        label: 'Reversed',
+        introDescription: 'Reversed mód: každý hráč vidí písmeno pro spoluhráče, takže mu ho musí nahlas říct.',
+        banner: 'Reversed mód: řekni své písmeno spoluhráči, ale mačkej to jeho.',
+        resultLabel: 'Reversed mód',
+        leaderboardLabel: 'Reversed mód',
+        leftHint: 'Řekni ho hráči vpravo',
+        rightHint: 'Řekni ho hráči vlevo'
+    }
+};
+
 const TOTAL_PACKETS = 10;
 const SYNC_TOLERANCE_MS = 500;
-const QUEUE_KEY = 'syncQueue_' + GAME_ID;
+const QUEUE_KEY = 'syncQueue_synchro-link-2026';
 
 const API_SAVE = 'api_save.php';
 const API_LEADERBOARD = 'api_leaderboard.php';
 
 const state = {
     players: '',
+    mode: 'normal',
     packets: 0,
     startTime: 0,
     timerInterval: null,
@@ -26,6 +54,14 @@ const screens = {
     leaderboard: $('screen-leaderboard')
 };
 
+function getModeConfig() {
+    return GAME_MODES[state.mode] || GAME_MODES.normal;
+}
+
+function getCurrentGameId() {
+    return GAME_IDS[state.mode] || GAME_IDS.normal;
+}
+
 function showScreen(name) {
     Object.values(screens).forEach((screen) => screen.classList.remove('active'));
     screens[name].classList.add('active');
@@ -37,6 +73,36 @@ if ('serviceWorker' in navigator) {
             .then(() => console.log('[PWA] Service Worker zaregistrován'))
             .catch((err) => console.warn('[PWA] Registrace SW selhala:', err));
     });
+}
+
+function updateModeUI() {
+    const config = getModeConfig();
+
+    $('mode-description').textContent = config.introDescription;
+    $('mode-label').textContent = config.label;
+    $('mode-banner').textContent = config.banner;
+    $('result-mode-label').textContent = config.resultLabel;
+    $('leaderboard-mode-label').textContent = config.leaderboardLabel;
+    $('hint-1').textContent = config.leftHint;
+    $('hint-2').textContent = config.rightHint;
+
+    document.querySelectorAll('[data-mode-option]').forEach((option) => {
+        option.classList.toggle('active', option.dataset.modeOption === state.mode);
+    });
+
+    document.querySelectorAll('input[name="game-mode"]').forEach((input) => {
+        input.checked = input.value === state.mode;
+    });
+}
+
+function setMode(mode) {
+    if (!GAME_MODES[mode]) {
+        return;
+    }
+
+    state.mode = mode;
+    updateModeUI();
+    updateConnectionStatus();
 }
 
 function updateConnectionStatus() {
@@ -54,8 +120,8 @@ function updateConnectionStatus() {
         text.textContent = 'Offline';
     }
 
-    const queue = getQueue();
-    queueInfo.textContent = queue.length > 0 ? `(${queue.length} ve frontě)` : '';
+    const currentModeQueue = getQueue().filter((entry) => entry.gameId === getCurrentGameId());
+    queueInfo.textContent = currentModeQueue.length > 0 ? `(${currentModeQueue.length} ve frontě)` : '';
 }
 
 window.addEventListener('online', () => {
@@ -89,7 +155,7 @@ async function sendScore(entry) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-            gameId: GAME_ID,
+            gameId: entry.gameId,
             players: entry.players,
             timeMs: entry.timeMs
         })
@@ -133,6 +199,7 @@ async function syncQueue() {
 
 async function saveScore(players, timeMs) {
     const entry = {
+        gameId: getCurrentGameId(),
         players,
         timeMs,
         timestamp: Date.now()
@@ -168,22 +235,36 @@ function resetVisualState() {
 }
 
 function generateNewPair() {
-    let l1 = randomLetter();
-    let l2 = randomLetter();
+    let leftLetter = randomLetter();
+    let rightLetter = randomLetter();
 
-    while (l2 === l1) {
-        l2 = randomLetter();
+    while (rightLetter === leftLetter) {
+        rightLetter = randomLetter();
     }
 
-    state.letter1 = l1;
-    state.letter2 = l2;
+    state.letter1 = leftLetter;
+    state.letter2 = rightLetter;
     state.press1 = null;
     state.press2 = null;
 
-    $('letter-1').textContent = l1;
-    $('letter-2').textContent = l2;
+    $('letter-1').textContent = leftLetter;
+    $('letter-2').textContent = rightLetter;
 
     resetVisualState();
+}
+
+function getExpectedKeys() {
+    if (state.mode === 'reversed') {
+        return {
+            left: state.letter2,
+            right: state.letter1
+        };
+    }
+
+    return {
+        left: state.letter1,
+        right: state.letter2
+    };
 }
 
 function updatePackets() {
@@ -260,8 +341,9 @@ function handleKeyPress(e) {
 
     const key = e.key.toUpperCase();
     const now = Date.now();
+    const expected = getExpectedKeys();
 
-    if (key === state.letter1 && state.press1 === null) {
+    if (key === expected.left && state.press1 === null) {
         state.press1 = now;
         document.querySelector('.player-left').classList.add('pressed');
         evaluatePresses();
@@ -274,7 +356,7 @@ function handleKeyPress(e) {
         return;
     }
 
-    if (key === state.letter2 && state.press2 === null) {
+    if (key === expected.right && state.press2 === null) {
         state.press2 = now;
         document.querySelector('.player-right').classList.add('pressed');
         evaluatePresses();
@@ -287,7 +369,7 @@ function handleKeyPress(e) {
         return;
     }
 
-    if (/^[A-Z]$/.test(key) && key !== state.letter1 && key !== state.letter2) {
+    if (/^[A-Z]$/.test(key) && key !== expected.left && key !== expected.right) {
         handleError('špatné písmeno: ' + key);
     }
 }
@@ -297,6 +379,7 @@ function startGame() {
     state.startTime = Date.now();
     state.gameActive = true;
 
+    updateModeUI();
     updatePackets();
     generateNewPair();
 
@@ -313,6 +396,7 @@ async function endGame() {
     const finalTimeSec = (finalTimeMs / 1000).toFixed(2);
 
     $('result-time-value').textContent = finalTimeSec + ' s';
+    $('result-mode-label').textContent = getModeConfig().resultLabel;
 
     const syncStatus = $('result-sync-status');
     syncStatus.textContent = 'Ukládám výsledek...';
@@ -335,6 +419,7 @@ async function endGame() {
 async function loadLeaderboard() {
     const container = $('leaderboard-content');
     container.innerHTML = '<p class="loading">Načítám...</p>';
+    $('leaderboard-mode-label').textContent = getModeConfig().leaderboardLabel;
 
     if (!navigator.onLine) {
         container.innerHTML = '<p class="empty">📴 Offline - žebříček vyžaduje připojení.</p>';
@@ -342,7 +427,7 @@ async function loadLeaderboard() {
     }
 
     try {
-        const response = await fetch(API_LEADERBOARD + '?gameId=' + encodeURIComponent(GAME_ID));
+        const response = await fetch(API_LEADERBOARD + '?gameId=' + encodeURIComponent(getCurrentGameId()));
         if (!response.ok) {
             throw new Error('HTTP ' + response.status);
         }
@@ -402,6 +487,10 @@ $('form-names').addEventListener('submit', (e) => {
     startGame();
 });
 
+document.querySelectorAll('input[name="game-mode"]').forEach((input) => {
+    input.addEventListener('change', () => setMode(input.value));
+});
+
 $('btn-show-leaderboard').addEventListener('click', () => {
     showScreen('leaderboard');
     loadLeaderboard();
@@ -421,6 +510,7 @@ $('btn-to-leaderboard').addEventListener('click', () => {
 
 document.addEventListener('keydown', handleKeyPress);
 
+setMode('normal');
 updateConnectionStatus();
 if (navigator.onLine) {
     syncQueue();
