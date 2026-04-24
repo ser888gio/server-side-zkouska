@@ -376,6 +376,7 @@ form input:focus {
 
 .hud {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     gap: 16px;
     padding: 18px 24px;
@@ -388,6 +389,7 @@ form input:focus {
     display: flex;
     flex-direction: column;
     gap: 4px;
+    min-width: 110px;
 }
 
 .hud-label {
@@ -412,6 +414,18 @@ form input:focus {
 #mode-label {
     color: var(--secondary);
     font-weight: 700;
+}
+
+#score {
+    color: var(--accent);
+    font-weight: 800;
+    text-shadow: 0 0 18px rgba(255, 228, 94, 0.24);
+}
+
+#streak {
+    color: var(--success);
+    font-weight: 800;
+    text-shadow: 0 0 18px rgba(60, 255, 143, 0.24);
 }
 
 .mode-banner {
@@ -710,6 +724,32 @@ form input:focus {
     border-color: rgba(255, 228, 94, 0.26);
 }
 
+.result-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    max-width: 440px;
+    margin: 0 auto 20px;
+}
+
+.result-stat {
+    padding: 18px;
+    border-radius: 18px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 40%),
+        rgba(12, 10, 24, 0.82);
+    box-shadow: var(--shadow);
+}
+
+.result-stat strong {
+    display: block;
+    margin-top: 8px;
+    font-size: 1.8rem;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+}
+
 #leaderboard-content {
     position: relative;
     max-width: 660px;
@@ -822,6 +862,14 @@ form input:focus {
     .hud {
         font-size: 1rem;
         padding: 14px 16px;
+    }
+
+    .hud-item {
+        min-width: calc(50% - 8px);
+    }
+
+    .result-stats {
+        grid-template-columns: 1fr;
     }
 
     .rules,

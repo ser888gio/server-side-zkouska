@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#06030f">
-    <title>Synchro-Link | Komunikační výzva</title>
+    <title>Synchro-Link | Komunikacni vyzva</title>
     <link rel="manifest" href="manifest.json">
     <link rel="stylesheet" href="style.css">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📡</text></svg>">
@@ -12,53 +12,51 @@
 <body>
     <div id="app">
 
-        <!-- Indikátor online/offline stavu -->
         <div id="connection-status" class="status-online">
             <span id="status-dot"></span>
             <span id="status-text">Online</span>
             <span id="queue-info"></span>
         </div>
 
-        <!-- OBRAZOVKA 1: Úvodní formulář -->
         <section id="screen-intro" class="screen active">
             <h1>📡 Synchro-Link</h1>
-            <p class="subtitle">Téma: Komunikace</p>
+            <p class="subtitle">Tema: Komunikace</p>
             <div class="rules">
-                <h3>Jak hrát?</h3>
+                <h3>Jak hrat?</h3>
                 <ul>
-                    <li>🧑‍🤝‍🧑 Hra pro <strong>2 hráče na jedné klávesnici</strong></li>
-                    <li>🔤 Zobrazí se 2 písmena - levé pro Hráče 1, pravé pro Hráče 2</li>
-                    <li>⏱️ Stiskněte svá písmena <strong>současně</strong> (tolerance 500 ms)</li>
-                    <li>📦 Odešlete společně 10 datových paketů co nejrychleji</li>
-                    <li>❌ Při chybě spojení spadne, ale pakety se neresetují</li>
+                    <li>🧑‍🤝‍🧑 Hra pro <strong>2 hrace na jedne klavesnici</strong></li>
+                    <li>🔤 Zobrazi se 2 pismena - leve pro Hrace 1, prave pro Hrace 2</li>
+                    <li>⏱️ Stisknete sva pismena <strong>soucasne</strong> (tolerance 500 ms)</li>
+                    <li>📦 Odeslete spolecne 10 datovych paketu co nejrychleji</li>
+                    <li>❌ Pri chybe spojeni spadne, ale pakety se neresetuji</li>
+                    <li>🔥 Za serii uspechu ziskate combo bonus, za chybu dostanete minusove body</li>
                 </ul>
             </div>
             <div class="mode-picker" aria-labelledby="mode-picker-title">
-                <div id="mode-picker-title" class="mode-picker-title">Vyberte mód hry</div>
+                <div id="mode-picker-title" class="mode-picker-title">Vyberte mod hry</div>
                 <div class="mode-options">
                     <label class="mode-option active" data-mode-option="normal">
                         <input type="radio" name="game-mode" value="normal" checked>
                         <span class="mode-option-title">Classic</span>
-                        <span class="mode-option-text">Každý hráč mačká písmeno, které vidí u sebe.</span>
+                        <span class="mode-option-text">Kazdy hrac macka pismeno, ktere vidi u sebe.</span>
                     </label>
                     <label class="mode-option" data-mode-option="reversed">
                         <input type="radio" name="game-mode" value="reversed">
                         <span class="mode-option-title">Reversed</span>
-                        <span class="mode-option-text">Každý hráč říká písmeno druhému, takže mačká opačnou stranu.</span>
+                        <span class="mode-option-text">Kazdy hrac rika pismeno druhemu, takze macka opacnou stranu.</span>
                     </label>
                 </div>
-                <p id="mode-description" class="mode-description">Classic mód: levý hráč mačká levé písmeno a pravý hráč pravé.</p>
+                <p id="mode-description" class="mode-description">Classic mod: levy hrac macka leve pismeno a pravy hrac prave.</p>
             </div>
             <form id="form-names" autocomplete="off">
-                <label>Jména hráčů (např. "Petr a Jana"):
+                <label>Jmena hracu (napr. "Petr a Jana"):
                     <input type="text" id="input-players" maxlength="30" required placeholder="Petr a Jana">
                 </label>
-                <button type="submit" class="btn-primary">Navázat spojení</button>
+                <button type="submit" class="btn-primary">Navazat spojeni</button>
             </form>
-            <button id="btn-show-leaderboard" class="btn-secondary">🏆 Zobrazit žebříček</button>
+            <button id="btn-show-leaderboard" class="btn-secondary">🏆 Zobrazit zebricek</button>
         </section>
 
-        <!-- OBRAZOVKA 2: Samotná hra -->
         <section id="screen-game" class="screen">
             <div class="hud">
                 <div class="hud-item">
@@ -66,66 +64,79 @@
                     <span id="packets">0 / 10</span>
                 </div>
                 <div class="hud-item">
-                    <span class="hud-label">Čas</span>
+                    <span class="hud-label">Cas</span>
                     <span id="timer">0.00 s</span>
                 </div>
                 <div class="hud-item">
-                    <span class="hud-label">Mód</span>
+                    <span class="hud-label">Mod</span>
                     <span id="mode-label">Classic</span>
+                </div>
+                <div class="hud-item hud-item-score">
+                    <span class="hud-label">Skore</span>
+                    <span id="score">0 b</span>
+                </div>
+                <div class="hud-item hud-item-streak">
+                    <span class="hud-label">Streak</span>
+                    <span id="streak">x0</span>
                 </div>
             </div>
 
-            <div id="mode-banner" class="mode-banner">Classic mód: každý hráč mačká své vlastní písmeno.</div>
+            <div id="mode-banner" class="mode-banner">Classic mod: kazdy hrac macka sve vlastni pismeno.</div>
 
             <div class="game-area">
-                <!-- Hráč 1 - levá půlka -->
                 <div class="player-side player-left">
-                    <div class="player-label">Hráč 1</div>
+                    <div class="player-label">Hrac 1</div>
                     <div id="letter-1" class="letter">?</div>
-                    <div id="hint-1" class="player-key-hint">Stiskni toto písmeno</div>
+                    <div id="hint-1" class="player-key-hint">Stiskni toto pismeno</div>
                 </div>
 
-                <!-- Prostřední linka - vizualizace spojení -->
                 <div id="link-line" class="link-line">
                     <div id="link-pulse" class="link-pulse"></div>
                 </div>
 
-                <!-- Hráč 2 - pravá půlka -->
                 <div class="player-side player-right">
-                    <div class="player-label">Hráč 2</div>
+                    <div class="player-label">Hrac 2</div>
                     <div id="letter-2" class="letter">?</div>
-                    <div id="hint-2" class="player-key-hint">Stiskni toto písmeno</div>
+                    <div id="hint-2" class="player-key-hint">Stiskni toto pismeno</div>
                 </div>
             </div>
 
             <div id="game-message" class="game-message"></div>
         </section>
 
-        <!-- OBRAZOVKA 3: Výsledek -->
         <section id="screen-result" class="screen">
-            <h2>🎉 Spojení dokončeno!</h2>
-            <p id="result-mode-label" class="mode-caption">Classic mód</p>
+            <h2>🎉 Spojeni dokonceno!</h2>
+            <p id="result-mode-label" class="mode-caption">Classic mod</p>
             <div class="result-time">
-                <span class="hud-label">Váš výsledný čas</span>
+                <span class="hud-label">Vas vysledny cas</span>
                 <div id="result-time-value">0.00 s</div>
             </div>
+            <div class="result-stats">
+                <div class="result-stat">
+                    <span class="hud-label">Skore</span>
+                    <strong id="result-score-value">0 b</strong>
+                </div>
+                <div class="result-stat">
+                    <span class="hud-label">Nejlepsi streak</span>
+                    <strong id="result-best-streak">x0</strong>
+                </div>
+            </div>
             <div id="result-sync-status" class="sync-status"></div>
-            <button id="btn-play-again" class="btn-primary">Hrát znovu</button>
-            <button id="btn-to-leaderboard" class="btn-secondary">🏆 Žebříček</button>
+            <button id="btn-play-again" class="btn-primary">Hrat znovu</button>
+            <button id="btn-to-leaderboard" class="btn-secondary">🏆 Zebricek</button>
         </section>
 
-        <!-- OBRAZOVKA 4: Leaderboard -->
         <section id="screen-leaderboard" class="screen">
             <h2>🏆 TOP 10 - Synchro-Link</h2>
-            <div class="leaderboard-switch" aria-label="Přepnutí leaderboard módu">
+            <div class="leaderboard-switch" aria-label="Prepnuti leaderboard modu">
                 <button type="button" id="btn-lb-classic" class="leaderboard-tab active">Classic</button>
                 <button type="button" id="btn-lb-reversed" class="leaderboard-tab">Reversed</button>
             </div>
-            <p id="leaderboard-mode-label" class="mode-caption">Classic mód</p>
+            <p id="leaderboard-mode-label" class="mode-caption">Classic mod</p>
             <div id="leaderboard-content">
-                <p class="loading">Načítám...</p>
+                <p class="loading">Nacitam...</p>
             </div>
-            <button id="btn-back-intro" class="btn-primary">Zpět</button>
+            <button id="btn-back-intro" class="btn-primary">Zpet</button>
         </section>
 
     </div>

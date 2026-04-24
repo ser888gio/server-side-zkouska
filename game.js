@@ -7,27 +7,30 @@ const GAME_MODES = {
     normal: {
         key: 'normal',
         label: 'Classic',
-        introDescription: 'Classic mód: levý hráč mačká levé písmeno a pravý hráč pravé.',
-        banner: 'Classic mód: každý hráč mačká své vlastní písmeno.',
-        resultLabel: 'Classic mód',
-        leaderboardLabel: 'Classic mód',
-        leftHint: 'Stiskni toto písmeno',
-        rightHint: 'Stiskni toto písmeno'
+        introDescription: 'Classic mod: levy hrac macka leve pismeno a pravy hrac prave.',
+        banner: 'Classic mod: kazdy hrac macka sve vlastni pismeno.',
+        resultLabel: 'Classic mod',
+        leaderboardLabel: 'Classic mod',
+        leftHint: 'Stiskni toto pismeno',
+        rightHint: 'Stiskni toto pismeno'
     },
     reversed: {
         key: 'reversed',
         label: 'Reversed',
-        introDescription: 'Reversed mód: každý hráč vidí písmeno pro spoluhráče, takže mu ho musí nahlas říct.',
-        banner: 'Reversed mód: řekni své písmeno spoluhráči, ale mačkej to jeho.',
-        resultLabel: 'Reversed mód',
-        leaderboardLabel: 'Reversed mód',
-        leftHint: 'Řekni ho hráči vpravo',
-        rightHint: 'Řekni ho hráči vlevo'
+        introDescription: 'Reversed mod: kazdy hrac vidi pismeno pro spoluhrace, takze mu ho musi nahlas rict.',
+        banner: 'Reversed mod: rekni sve pismeno spoluhraci, ale mačkej to jeho.',
+        resultLabel: 'Reversed mod',
+        leaderboardLabel: 'Reversed mod',
+        leftHint: 'Rekni ho hraci vpravo',
+        rightHint: 'Rekni ho hraci vlevo'
     }
 };
 
 const TOTAL_PACKETS = 10;
 const SYNC_TOLERANCE_MS = 500;
+const BASE_SCORE = 100;
+const COMBO_BONUS_STEP = 25;
+const ERROR_PENALTY = 60;
 const QUEUE_KEY = 'syncQueue_synchro-link-2026';
 
 const API_SAVE = 'api_save.php';
@@ -44,7 +47,10 @@ const state = {
     letter2: '',
     press1: null,
     press2: null,
-    gameActive: false
+    gameActive: false,
+    score: 0,
+    streak: 0,
+    bestStreak: 0
 };
 
 const $ = (id) => document.getElementById(id);
@@ -75,7 +81,7 @@ function showScreen(name) {
 if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
         navigator.serviceWorker.register('sw.js')
-            .then(() => console.log('[PWA] Service Worker zaregistrován'))
+            .then(() => console.log('[PWA] Service Worker zaregistrovan'))
             .catch((err) => console.warn('[PWA] Registrace SW selhala:', err));
     });
 }
@@ -141,7 +147,7 @@ function updateConnectionStatus() {
     }
 
     const currentModeQueue = getQueue().filter((entry) => entry.gameId === getCurrentGameId());
-    queueInfo.textContent = currentModeQueue.length > 0 ? `(${currentModeQueue.length} ve frontě)` : '';
+    queueInfo.textContent = currentModeQueue.length > 0 ? `(${currentModeQueue.length} ve fronte)` : '';
 }
 
 window.addEventListener('online', () => {
@@ -207,9 +213,9 @@ async function syncQueue() {
     for (const entry of queue) {
         try {
             await sendScore(entry);
-            console.log('[SYNC] Úspěšně odesláno:', entry);
+            console.log('[SYNC] Uspesne odeslano:', entry);
         } catch (err) {
-            console.warn('[SYNC] Chyba při odesílání, ponechávám ve frontě:', err);
+            console.warn('[SYNC] Chyba pri odesilani, ponechavam ve fronte:', err);
             remaining.push(entry);
         }
     }
@@ -234,7 +240,7 @@ async function saveScore(players, timeMs) {
             setQueue(queue);
             return { synced: true };
         } catch (err) {
-            console.warn('[SAVE] Odesílání selhalo, zůstává ve frontě:', err);
+            console.warn('[SAVE] Odesilani selhalo, zustava ve fronte:', err);
             return { synced: false, reason: 'server-error' };
         }
     }
@@ -285,6 +291,11 @@ function updatePackets() {
     $('packets').textContent = `${state.packets} / ${TOTAL_PACKETS}`;
 }
 
+function updateScoreUI() {
+    $('score').textContent = `${state.score} b`;
+    $('streak').textContent = `x${state.streak}`;
+}
+
 function updateTimer() {
     const elapsed = (Date.now() - state.startTime) / 1000;
     $('timer').textContent = elapsed.toFixed(2) + ' s';
@@ -300,10 +311,22 @@ function showMessage(text, type) {
             el.textContent = '';
             el.className = 'game-message';
         }
-    }, 1000);
+    }, 1200);
+}
+
+function addScore(points) {
+    state.score += points;
+    updateScoreUI();
 }
 
 function handleSuccess() {
+    state.streak++;
+    state.bestStreak = Math.max(state.bestStreak, state.streak);
+
+    const comboBonus = Math.max(0, state.streak - 1) * COMBO_BONUS_STEP;
+    const awardedScore = BASE_SCORE + comboBonus;
+
+    addScore(awardedScore);
     state.packets++;
     updatePackets();
 
@@ -314,7 +337,9 @@ function handleSuccess() {
 
     $('link-line')?.classList.remove('error');
     $('link-line')?.classList.add('success');
-    showMessage(`📦 Paket ${state.packets}/${TOTAL_PACKETS} odeslán!`, 'success');
+
+    const comboText = comboBonus > 0 ? ` Combo +${comboBonus} b!` : '';
+    showMessage(`Paket ${state.packets}/${TOTAL_PACKETS} odeslan! +${awardedScore} b.${comboText}`, 'success');
 
     if (state.packets >= TOTAL_PACKETS) {
         endGame();
@@ -324,6 +349,9 @@ function handleSuccess() {
 }
 
 function handleError(reason) {
+    state.streak = 0;
+    addScore(-ERROR_PENALTY);
+
     document.querySelectorAll('.player-side').forEach((el) => {
         el.classList.remove('pressed');
         el.classList.add('error');
@@ -331,7 +359,7 @@ function handleError(reason) {
 
     $('link-line')?.classList.remove('success');
     $('link-line')?.classList.add('error');
-    showMessage('❌ Spojení spadlo - ' + reason, 'error');
+    showMessage(`Spojeni spadlo - ${reason}. -${ERROR_PENALTY} b`, 'error');
     setTimeout(generateNewPair, 700);
 }
 
@@ -344,7 +372,7 @@ function evaluatePresses() {
     if (diff <= SYNC_TOLERANCE_MS) {
         handleSuccess();
     } else {
-        handleError(`rozdíl ${diff} ms (max ${SYNC_TOLERANCE_MS} ms)`);
+        handleError(`rozdil ${diff} ms (max ${SYNC_TOLERANCE_MS} ms)`);
     }
 }
 
@@ -364,7 +392,7 @@ function handleKeyPress(e) {
 
         setTimeout(() => {
             if (state.press1 !== null && state.press2 === null) {
-                handleError('druhý hráč nestiskl včas');
+                handleError('druhy hrac nestiskl vcas');
             }
         }, SYNC_TOLERANCE_MS + 50);
         return;
@@ -377,14 +405,14 @@ function handleKeyPress(e) {
 
         setTimeout(() => {
             if (state.press2 !== null && state.press1 === null) {
-                handleError('první hráč nestiskl včas');
+                handleError('prvni hrac nestiskl vcas');
             }
         }, SYNC_TOLERANCE_MS + 50);
         return;
     }
 
     if (/^[A-Z]$/.test(key) && key !== expected.left && key !== expected.right) {
-        handleError('špatné písmeno: ' + key);
+        handleError('spatne pismeno: ' + key);
     }
 }
 
@@ -392,9 +420,14 @@ function startGame() {
     state.packets = 0;
     state.startTime = Date.now();
     state.gameActive = true;
+    state.score = 0;
+    state.streak = 0;
+    state.bestStreak = 0;
 
     updateModeUI();
     updatePackets();
+    updateScoreUI();
+    updateTimer();
     generateNewPair();
     state.timerInterval = setInterval(updateTimer, 50);
     showScreen('game');
@@ -409,21 +442,23 @@ async function endGame() {
 
     $('result-time-value').textContent = finalTimeSec + ' s';
     $('result-mode-label').textContent = getModeConfig().resultLabel;
+    $('result-score-value').textContent = `${state.score} b`;
+    $('result-best-streak').textContent = `x${state.bestStreak}`;
 
     const syncStatus = $('result-sync-status');
-    syncStatus.textContent = 'Ukládám výsledek...';
+    syncStatus.textContent = 'Ukladam vysledek...';
     syncStatus.className = 'sync-status';
 
     showScreen('result');
 
     const result = await saveScore(state.players, finalTimeMs);
     if (result.synced) {
-        syncStatus.textContent = '✅ Výsledek odeslán na server';
+        syncStatus.textContent = 'Vysledek odeslan na server';
         syncStatus.className = 'sync-status synced';
     } else {
         syncStatus.textContent = result.reason === 'offline'
-            ? '📴 Offline - výsledek odešleme po obnovení připojení'
-            : '⏳ Server nedostupný - výsledek zůstal ve frontě';
+            ? 'Offline - vysledek odesleme po obnoveni pripojeni'
+            : 'Server nedostupny - vysledek zustal ve fronte';
         syncStatus.className = 'sync-status queued';
     }
 }
@@ -432,10 +467,10 @@ async function loadLeaderboard(mode = state.leaderboardMode) {
     setLeaderboardMode(mode);
 
     const container = $('leaderboard-content');
-    container.innerHTML = '<p class="loading">Načítám...</p>';
+    container.innerHTML = '<p class="loading">Nacitam...</p>';
 
     if (!navigator.onLine) {
-        container.innerHTML = '<p class="empty">📴 Offline - žebříček vyžaduje připojení.</p>';
+        container.innerHTML = '<p class="empty">Offline - zebricek vyzaduje pripojeni.</p>';
         return;
     }
 
@@ -448,28 +483,28 @@ async function loadLeaderboard(mode = state.leaderboardMode) {
 
         const data = await response.json();
         if (data.status !== 'success' || !Array.isArray(data.leaderboard)) {
-            throw new Error('Neplatná odpověď serveru');
+            throw new Error('Neplatna odpoved serveru');
         }
 
         renderLeaderboard(data.leaderboard);
     } catch (err) {
         console.error('[LB] Chyba:', err);
-        container.innerHTML = '<p class="empty">❌ Nepodařilo se načíst žebříček.</p>';
+        container.innerHTML = '<p class="empty">Nepodarilo se nacist zebricek.</p>';
     }
 }
 
 function renderLeaderboard(rows) {
     const container = $('leaderboard-content');
     if (rows.length === 0) {
-        container.innerHTML = '<p class="empty">Zatím žádné výsledky. Buďte první!</p>';
+        container.innerHTML = '<p class="empty">Zatim zadne vysledky. Budte prvni!</p>';
         return;
     }
 
     const header = `
         <div class="lb-row lb-header">
             <span>#</span>
-            <span>Hráči</span>
-            <span class="lb-time">Čas</span>
+            <span>Hraci</span>
+            <span class="lb-time">Cas</span>
         </div>
     `;
 
@@ -530,6 +565,7 @@ document.addEventListener('keydown', handleKeyPress);
 setMode('normal');
 setLeaderboardMode('normal');
 updateConnectionStatus();
+updateScoreUI();
 if (navigator.onLine) {
     syncQueue();
 }
