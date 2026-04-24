@@ -36,6 +36,7 @@ const API_LEADERBOARD = 'api_leaderboard.php';
 const state = {
     players: '',
     mode: 'normal',
+    leaderboardMode: 'normal',
     packets: 0,
     startTime: 0,
     timerInterval: null,
@@ -54,12 +55,16 @@ const screens = {
     leaderboard: $('screen-leaderboard')
 };
 
-function getModeConfig() {
-    return GAME_MODES[state.mode] || GAME_MODES.normal;
+function getModeConfig(mode = state.mode) {
+    return GAME_MODES[mode] || GAME_MODES.normal;
+}
+
+function getGameIdForMode(mode) {
+    return GAME_IDS[mode] || GAME_IDS.normal;
 }
 
 function getCurrentGameId() {
-    return GAME_IDS[state.mode] || GAME_IDS.normal;
+    return getGameIdForMode(state.mode);
 }
 
 function showScreen(name) {
@@ -82,7 +87,6 @@ function updateModeUI() {
     $('mode-label').textContent = config.label;
     $('mode-banner').textContent = config.banner;
     $('result-mode-label').textContent = config.resultLabel;
-    $('leaderboard-mode-label').textContent = config.leaderboardLabel;
     $('hint-1').textContent = config.leftHint;
     $('hint-2').textContent = config.rightHint;
 
@@ -95,6 +99,13 @@ function updateModeUI() {
     });
 }
 
+function updateLeaderboardModeUI() {
+    const config = getModeConfig(state.leaderboardMode);
+    $('leaderboard-mode-label').textContent = config.leaderboardLabel;
+    $('btn-lb-classic').classList.toggle('active', state.leaderboardMode === 'normal');
+    $('btn-lb-reversed').classList.toggle('active', state.leaderboardMode === 'reversed');
+}
+
 function setMode(mode) {
     if (!GAME_MODES[mode]) {
         return;
@@ -103,6 +114,15 @@ function setMode(mode) {
     state.mode = mode;
     updateModeUI();
     updateConnectionStatus();
+}
+
+function setLeaderboardMode(mode) {
+    if (!GAME_MODES[mode]) {
+        return;
+    }
+
+    state.leaderboardMode = mode;
+    updateLeaderboardModeUI();
 }
 
 function updateConnectionStatus() {
@@ -255,16 +275,10 @@ function generateNewPair() {
 
 function getExpectedKeys() {
     if (state.mode === 'reversed') {
-        return {
-            left: state.letter2,
-            right: state.letter1
-        };
+        return { left: state.letter2, right: state.letter1 };
     }
 
-    return {
-        left: state.letter1,
-        right: state.letter2
-    };
+    return { left: state.letter1, right: state.letter2 };
 }
 
 function updatePackets() {
@@ -382,9 +396,7 @@ function startGame() {
     updateModeUI();
     updatePackets();
     generateNewPair();
-
     state.timerInterval = setInterval(updateTimer, 50);
-
     showScreen('game');
 }
 
@@ -416,10 +428,11 @@ async function endGame() {
     }
 }
 
-async function loadLeaderboard() {
+async function loadLeaderboard(mode = state.leaderboardMode) {
+    setLeaderboardMode(mode);
+
     const container = $('leaderboard-content');
     container.innerHTML = '<p class="loading">Načítám...</p>';
-    $('leaderboard-mode-label').textContent = getModeConfig().leaderboardLabel;
 
     if (!navigator.onLine) {
         container.innerHTML = '<p class="empty">📴 Offline - žebříček vyžaduje připojení.</p>';
@@ -427,7 +440,8 @@ async function loadLeaderboard() {
     }
 
     try {
-        const response = await fetch(API_LEADERBOARD + '?gameId=' + encodeURIComponent(getCurrentGameId()));
+        const gameId = getGameIdForMode(state.leaderboardMode);
+        const response = await fetch(API_LEADERBOARD + '?gameId=' + encodeURIComponent(gameId));
         if (!response.ok) {
             throw new Error('HTTP ' + response.status);
         }
@@ -493,8 +507,11 @@ document.querySelectorAll('input[name="game-mode"]').forEach((input) => {
 
 $('btn-show-leaderboard').addEventListener('click', () => {
     showScreen('leaderboard');
-    loadLeaderboard();
+    loadLeaderboard(state.mode);
 });
+
+$('btn-lb-classic').addEventListener('click', () => loadLeaderboard('normal'));
+$('btn-lb-reversed').addEventListener('click', () => loadLeaderboard('reversed'));
 
 $('btn-back-intro').addEventListener('click', () => showScreen('intro'));
 
@@ -505,12 +522,13 @@ $('btn-play-again').addEventListener('click', () => {
 
 $('btn-to-leaderboard').addEventListener('click', () => {
     showScreen('leaderboard');
-    loadLeaderboard();
+    loadLeaderboard(state.mode);
 });
 
 document.addEventListener('keydown', handleKeyPress);
 
 setMode('normal');
+setLeaderboardMode('normal');
 updateConnectionStatus();
 if (navigator.onLine) {
     syncQueue();
